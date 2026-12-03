@@ -1,0 +1,2018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEON DASH — Galaga Arcade</title>
+  <style>
+    :root {
+      --bg: #04030c;
+      --panel: #0a081a;
+      --neon-green: #39ff14;
+      --neon-cyan: #00f3ff;
+      --neon-pink: #ff2a85;
+      --neon-yellow: #ffe600;
+      --neon-purple: #b829ff;
+      --text: #eef6ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 35%, #120b2e 0%, #05030e 65%, #020107 100%);
+      color: var(--text);
+      font-family: "Courier New", Courier, monospace;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cabinet {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      height: 100vh;
+      max-height: 100vh;
+      width: 100vw;
+    }
+
+    .bezel {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: linear-gradient(160deg, #100c26 0%, #070515 100%);
+      border: 2px solid rgba(0, 243, 255, 0.45);
+      border-radius: 16px;
+      padding: 10px;
+      box-shadow:
+        0 0 28px rgba(0, 243, 255, 0.22),
+        0 0 70px rgba(184, 41, 255, 0.16),
+        inset 0 0 24px rgba(0, 0, 0, 0.85);
+      max-height: calc(100vh - 16px);
+    }
+
+    .top-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 6px 8px 6px;
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: rgba(238, 246, 255, 0.8);
+    }
+
+    .brand {
+      font-weight: 900;
+      font-size: 14px;
+      letter-spacing: 3px;
+      background: linear-gradient(90deg, var(--neon-green), var(--neon-cyan), var(--neon-pink));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 12px rgba(0, 243, 255, 0.35);
+    }
+
+    .top-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-mini {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(0, 243, 255, 0.35);
+      color: var(--neon-cyan);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 3px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-mini:hover {
+      background: rgba(0, 243, 255, 0.18);
+      box-shadow: 0 0 10px rgba(0, 243, 255, 0.35);
+    }
+
+    .btn-mini.active {
+      border-color: var(--neon-pink);
+      color: var(--neon-pink);
+    }
+
+    .screen-wrap {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid rgba(57, 255, 20, 0.35);
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.9);
+      background: #020108;
+      aspect-ratio: 3 / 4;
+      height: min(82vh, calc((100vw - 44px) * 4 / 3));
+      max-width: calc(100vw - 44px);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .scanlines {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.025) 0px,
+        rgba(255, 255, 255, 0.025) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+
+    .scanlines.off {
+      opacity: 0;
+    }
+
+    .touch-bar {
+      display: none;
+      width: 100%;
+      margin-top: 8px;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .touch-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    .touch-btn {
+      background: rgba(0, 243, 255, 0.1);
+      border: 1px solid rgba(0, 243, 255, 0.45);
+      color: var(--neon-cyan);
+      font-family: inherit;
+      font-weight: bold;
+      font-size: 16px;
+      padding: 12px 22px;
+      border-radius: 10px;
+      touch-action: manipulation;
+    }
+
+    .touch-btn.fire {
+      border-color: rgba(57, 255, 20, 0.65);
+      color: var(--neon-green);
+      background: rgba(57, 255, 20, 0.12);
+      padding: 12px 28px;
+    }
+
+    .touch-btn:active {
+      transform: scale(0.95);
+      filter: brightness(1.3);
+    }
+
+    .footer-hint {
+      margin-top: 6px;
+      font-size: 11px;
+      color: rgba(238, 246, 255, 0.55);
+      letter-spacing: 0.6px;
+      text-align: center;
+    }
+
+    @media (pointer: coarse), (max-width: 680px) {
+      .touch-bar {
+        display: flex;
+      }
+      .screen-wrap {
+        height: min(72vh, calc((100vw - 28px) * 4 / 3));
+      }
+      .footer-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="cabinet">
+    <div class="bezel">
+      <div class="top-bar">
+        <div class="brand">NEON DASH</div>
+        <div class="top-controls">
+          <button id="btnPause" class="btn-mini" title="Pause (P)">PAUSE</button>
+          <button id="btnCrt" class="btn-mini" title="Toggle Scanlines (C)">CRT: ON</button>
+          <button id="btnMute" class="btn-mini" title="Toggle Sound (M)">SFX: ON</button>
+          <button id="btnZip" class="btn-mini" title="Download game as ZIP">SAVE ZIP</button>
+        </div>
+      </div>
+
+      <div class="screen-wrap">
+        <canvas id="gameCanvas" width="600" height="800"></canvas>
+        <div id="scanlines" class="scanlines"></div>
+      </div>
+
+      <div class="touch-bar">
+        <div class="touch-group">
+          <button id="touchLeft" class="touch-btn">◀</button>
+          <button id="touchRight" class="touch-btn">▶</button>
+        </div>
+        <button id="touchFire" class="touch-btn fire">FIRE</button>
+      </div>
+
+      <div class="footer-hint">
+        MOVE: ← → / A D &nbsp;|&nbsp; FIRE: SPACE / Z &nbsp;|&nbsp; PAUSE: P &nbsp;|&nbsp; MUTE: M
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = 600;
+      const H = 800;
+
+      // UI Controls
+      const btnMute = document.getElementById("btnMute");
+      const btnCrt = document.getElementById("btnCrt");
+      const btnPause = document.getElementById("btnPause");
+      const btnZip = document.getElementById("btnZip");
+      const scanlinesEl = document.getElementById("scanlines");
+
+      // Persistent High Score
+      const STORAGE_KEY = "neon_dash_galaga_hi_v1";
+      let highScore = Number(localStorage.getItem(STORAGE_KEY) || 12000);
+
+      // =========================================================
+      // WEB AUDIO SYNTHESIZER (Retro Arcade SFX)
+      // =========================================================
+      class ArcadeAudio {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+        ensure() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+        tone(freq, endFreq, dur, type = "square", vol = 0.08, delay = 0) {
+          const ac = this.ensure();
+          if (!ac) return;
+          const now = ac.currentTime + delay;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq !== freq) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+          }
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.01);
+        }
+        shoot(dual = false) {
+          this.tone(dual ? 980 : 840, 210, 0.11, "square", 0.06);
+          if (dual) this.tone(1180, 280, 0.11, "triangle", 0.05, 0.02);
+        }
+        hitArmor() {
+          this.tone(360, 520, 0.08, "sawtooth", 0.07);
+        }
+        catPop() {
+          // Cute cyber-meow chirp on cat pop
+          this.tone(620, 960, 0.06, "triangle", 0.07);
+          this.tone(920, 260, 0.11, "square", 0.06, 0.05);
+        }
+        playerBossBoom() {
+          this.tone(240, 55, 0.34, "sawtooth", 0.12);
+          this.tone(420, 90, 0.25, "square", 0.08, 0.05);
+        }
+        creeperHissBoom() {
+          // Classic sizzle -> boom
+          this.tone(1400, 180, 0.18, "sawtooth", 0.09);
+          this.tone(160, 38, 0.45, "square", 0.14, 0.14);
+        }
+        diveAlert() {
+          this.tone(520, 780, 0.09, "triangle", 0.045);
+          this.tone(780, 440, 0.11, "triangle", 0.04, 0.08);
+        }
+        tractorBeam() {
+          this.tone(240, 380, 0.18, "sine", 0.055);
+          this.tone(380, 210, 0.18, "triangle", 0.05, 0.18);
+        }
+        rescue() {
+          const notes = [523, 659, 784, 1046];
+          notes.forEach((n, i) => this.tone(n, n, 0.12, "square", 0.07, i * 0.09));
+        }
+        stageStart() {
+          const notes = [392, 523, 659, 523, 784, 1046];
+          notes.forEach((n, i) => this.tone(n, n, 0.1, "square", 0.06, i * 0.085));
+        }
+        stageClear() {
+          const notes = [523, 659, 784, 659, 1046];
+          notes.forEach((n, i) => this.tone(n, n, 0.13, "triangle", 0.08, i * 0.1));
+        }
+      }
+      const sfx = new ArcadeAudio();
+
+      // =========================================================
+      // INPUT STATE
+      // =========================================================
+      const keys = {
+        left: false,
+        right: false,
+        fire: false,
+      };
+      let fireQueued = false;
+
+      window.addEventListener("keydown", (e) => {
+        if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", " "].includes(e.key)) {
+          e.preventDefault();
+        }
+        if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
+        if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+        if (e.key === " " || e.key === "z" || e.key === "Z" || e.key === "ArrowUp") {
+          if (!keys.fire) fireQueued = true;
+          keys.fire = true;
+        }
+        if (e.key === "Enter") {
+          if (state.mode === "TITLE" || state.mode === "GAME_OVER") {
+            startNewGame();
+          }
+        }
+        if (e.key === "p" || e.key === "P") togglePause();
+        if (e.key === "m" || e.key === "M") toggleMute();
+        if (e.key === "c" || e.key === "C") toggleCrt();
+      });
+
+      window.addEventListener("keyup", (e) => {
+        if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+        if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+        if (e.key === " " || e.key === "z" || e.key === "Z" || e.key === "ArrowUp") keys.fire = false;
+      });
+
+      canvas.addEventListener("pointerdown", () => {
+        sfx.ensure();
+        if (state.mode === "TITLE" || state.mode === "GAME_OVER") {
+          startNewGame();
+        } else if (state.mode === "PLAYING") {
+          fireQueued = true;
+        }
+      });
+
+      // Touch buttons
+      function bindTouch(id, keyName, queueFire = false) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const down = (e) => {
+          e.preventDefault();
+          sfx.ensure();
+          keys[keyName] = true;
+          if (queueFire) fireQueued = true;
+          if (state.mode === "TITLE" || state.mode === "GAME_OVER") startNewGame();
+        };
+        const up = (e) => {
+          e.preventDefault();
+          keys[keyName] = false;
+        };
+        el.addEventListener("pointerdown", down);
+        el.addEventListener("pointerup", up);
+        el.addEventListener("pointercancel", up);
+        el.addEventListener("pointerleave", up);
+      }
+      bindTouch("touchLeft", "left");
+      bindTouch("touchRight", "right");
+      bindTouch("touchFire", "fire", true);
+
+      function toggleMute() {
+        sfx.muted = !sfx.muted;
+        btnMute.textContent = sfx.muted ? "SFX: OFF" : "SFX: ON";
+        btnMute.classList.toggle("active", sfx.muted);
+      }
+      function toggleCrt() {
+        scanlinesEl.classList.toggle("off");
+        const on = !scanlinesEl.classList.contains("off");
+        btnCrt.textContent = on ? "CRT: ON" : "CRT: OFF";
+      }
+      function togglePause() {
+        if (state.mode === "PLAYING" || state.mode === "STAGE_BANNER" || state.mode === "RESPAWN") {
+          state.paused = !state.paused;
+          btnPause.textContent = state.paused ? "RESUME" : "PAUSE";
+          btnPause.classList.toggle("active", state.paused);
+        }
+      }
+      btnMute.addEventListener("click", toggleMute);
+      btnCrt.addEventListener("click", toggleCrt);
+      btnPause.addEventListener("click", togglePause);
+
+      // Client-side ZIP packager (Store mode with standard CRC-32)
+      function crc32(bytes) {
+        let c = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) {
+          c ^= bytes[i];
+          for (let k = 0; k < 8; k++) {
+            c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
+          }
+        }
+        return (c ^ 0xffffffff) >>> 0;
+      }
+
+      function buildZipBlob(files) {
+        const encoder = new TextEncoder();
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        for (const f of files) {
+          const nameBytes = encoder.encode(f.name);
+          const dataBytes = encoder.encode(f.content);
+          const crc = crc32(dataBytes);
+
+          const lh = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(lh.buffer);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true);
+          lv.setUint16(8, 0, true);
+          lv.setUint16(10, 0, true);
+          lv.setUint16(12, 0, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, dataBytes.length, true);
+          lv.setUint32(22, dataBytes.length, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);
+          lh.set(nameBytes, 30);
+
+          localParts.push(lh, dataBytes);
+
+          const ch = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(ch.buffer);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint16(12, 0, true);
+          cv.setUint16(14, 0, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, dataBytes.length, true);
+          cv.setUint32(24, dataBytes.length, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint16(30, 0, true);
+          cv.setUint16(32, 0, true);
+          cv.setUint16(34, 0, true);
+          cv.setUint16(36, 0, true);
+          cv.setUint32(38, 0, true);
+          cv.setUint32(42, offset, true);
+          ch.set(nameBytes, 46);
+
+          centralParts.push(ch);
+          offset += lh.length + dataBytes.length;
+        }
+
+        let cdSize = 0;
+        for (const c of centralParts) cdSize += c.length;
+
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, files.length, true);
+        ev.setUint16(10, files.length, true);
+        ev.setUint32(12, cdSize, true);
+        ev.setUint32(16, offset, true);
+        ev.setUint16(20, 0, true);
+
+        return new Blob([...localParts, ...centralParts, eocd], { type: "application/zip" });
+      }
+
+      btnZip.addEventListener("click", () => {
+        const htmlSource = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+        const readme = [
+          "# NEON DASH",
+          "",
+          "A Galaga-inspired neon arcade shooter where your Creeper-face airship defends the grid against The Player Commanders and Neon Cat Squadrons.",
+          "",
+          "## How to Play",
+          "- Open `index.html` in any modern web browser.",
+          "- Move: Left / Right Arrow or A / D",
+          "- Fire: Space / Z / Up Arrow",
+          "- Pause: P | Mute SFX: M | Toggle CRT Scanlines: C",
+        ].join("\n");
+        const blob = buildZipBlob([
+          { name: "index.html", content: htmlSource },
+          { name: "README.md", content: readme },
+        ]);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "neon-dash.zip";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+
+      // =========================================================
+      // SPRITE RENDERERS (Creeper Ship, Cats, The Player Boss)
+      // =========================================================
+      function drawCreeperShip(cx, cy, scale = 1, banking = 0, invuln = false, dual = false, t = 0) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(banking * 0.14);
+        ctx.scale(scale, scale);
+
+        if (invuln && Math.floor(t * 16) % 2 === 0) {
+          ctx.globalAlpha = 0.45;
+        }
+
+        // Thruster flame
+        const flameH = 8 + Math.sin(t * 45) * 4;
+        ctx.shadowColor = "#39ff14";
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = "#00f3ff";
+        ctx.beginPath();
+        ctx.moveTo(-6, 15);
+        ctx.lineTo(0, 15 + flameH);
+        ctx.lineTo(6, 15);
+        ctx.closePath();
+        ctx.fill();
+
+        // Neon wings (sleek Galaga-fighter silhouette flanking the Creeper face)
+        ctx.fillStyle = "#0d3d18";
+        ctx.strokeStyle = "#39ff14";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-22, 13);
+        ctx.lineTo(-13, -5);
+        ctx.lineTo(-13, 15);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(22, 13);
+        ctx.lineTo(13, -5);
+        ctx.lineTo(13, 15);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Nose cannon tip
+        ctx.fillStyle = dual ? "#00f3ff" : "#39ff14";
+        ctx.fillRect(-2.5, -21, 5, 7);
+
+        // Creeper Face Body (28x28 iconic pixel grid centered at 0,0)
+        const s = 3.5; // 8x8 pixels => 28x28
+        const x0 = -14;
+        const y0 = -14;
+        const greens = [
+          "#39ff14", "#2be010", "#4cff2e", "#1eb80c",
+          "#2be010", "#39ff14", "#1eb80c", "#4cff2e",
+        ];
+
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            ctx.fillStyle = greens[(r * 3 + c * 5) % greens.length];
+            ctx.fillRect(x0 + c * s, y0 + r * s, s + 0.3, s + 0.3);
+          }
+        }
+
+        // Neon border around Creeper head
+        ctx.strokeStyle = "#b8ff9e";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x0, y0, 28, 28);
+
+        // Iconic Creeper Eyes & Frown (dark void with subtle crimson-cyan pulse)
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#040806";
+        // Left eye (2x2)
+        ctx.fillRect(x0 + 1 * s, y0 + 2 * s, 2 * s, 2 * s);
+        // Right eye (2x2)
+        ctx.fillRect(x0 + 5 * s, y0 + 2 * s, 2 * s, 2 * s);
+        // Nose bridge (2x1)
+        ctx.fillRect(x0 + 3 * s, y0 + 4 * s, 2 * s, 1 * s);
+        // Mouth center (4x2)
+        ctx.fillRect(x0 + 2 * s, y0 + 5 * s, 4 * s, 2 * s);
+        // Mouth fangs (left & right bottom corners)
+        ctx.fillRect(x0 + 2 * s, y0 + 6 * s, 1 * s, 2 * s);
+        ctx.fillRect(x0 + 5 * s, y0 + 6 * s, 1 * s, 2 * s);
+        // Clear middle bottom notch so classic creeper frown forms
+        ctx.fillStyle = "#2be010";
+        ctx.fillRect(x0 + 3 * s, y0 + 7 * s, 2 * s, 1 * s);
+
+        // Tiny glowing pupils for extra arcade pop
+        ctx.fillStyle = "#39ff14";
+        ctx.fillRect(x0 + 1.6 * s, y0 + 2.6 * s, 2.2, 2.2);
+        ctx.fillRect(x0 + 5.6 * s, y0 + 2.6 * s, 2.2, 2.2);
+
+        ctx.restore();
+      }
+
+      // Enemy Type 1: NEON CAT SCOUT (Cyan & Hot Pink Cyber-Kitty Ship)
+      function drawCatScout(cx, cy, t, angle = 0) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(angle);
+
+        ctx.shadowColor = "#00f3ff";
+        ctx.shadowBlur = 12;
+
+        // Wing-paws
+        const flap = Math.sin(t * 10) * 2.5;
+        ctx.fillStyle = "#121038";
+        ctx.strokeStyle = "#ff2a85";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-16, -2 + flap);
+        ctx.lineTo(-9, -9);
+        ctx.lineTo(-9, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(16, -2 + flap);
+        ctx.lineTo(9, -9);
+        ctx.lineTo(9, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Cat Ears
+        ctx.fillStyle = "#0b2239";
+        ctx.strokeStyle = "#00f3ff";
+        ctx.beginPath();
+        ctx.moveTo(-10, -4);
+        ctx.lineTo(-11, -15);
+        ctx.lineTo(-3, -9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(10, -4);
+        ctx.lineTo(11, -15);
+        ctx.lineTo(3, -9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner pink ears
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#ff2a85";
+        ctx.fillRect(-9, -11, 3, 4);
+        ctx.fillRect(6, -11, 3, 4);
+
+        // Cat Head Hull
+        ctx.shadowColor = "#00f3ff";
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = "#081c30";
+        ctx.strokeStyle = "#00f3ff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-11, -9, 22, 18, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        // Glowing Cat Eyes
+        ctx.shadowBlur = 6;
+        ctx.shadowColor = "#ffe600";
+        ctx.fillStyle = "#ffe600";
+        ctx.fillRect(-7, -4, 4, 4);
+        ctx.fillRect(3, -4, 4, 4);
+        // Slit pupils
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#05030e";
+        ctx.fillRect(-5.5, -4, 1.5, 4);
+        ctx.fillRect(4.5, -4, 1.5, 4);
+
+        // Nose & Whiskers
+        ctx.fillStyle = "#ff2a85";
+        ctx.fillRect(-1.5, 1, 3, 2);
+        ctx.strokeStyle = "#00f3ff";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-6, 2); ctx.lineTo(-13, 1);
+        ctx.moveTo(-6, 4); ctx.lineTo(-12, 5);
+        ctx.moveTo(6, 2); ctx.lineTo(13, 1);
+        ctx.moveTo(6, 4); ctx.lineTo(12, 5);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // Enemy Type 2: CYBER-TABBY STRIKER (Electric Gold & Purple Cat Cruiser)
+      function drawCatStriker(cx, cy, t, angle = 0) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(angle);
+
+        ctx.shadowColor = "#b829ff";
+        ctx.shadowBlur = 13;
+
+        // Swept interceptor wings
+        ctx.fillStyle = "#240a3d";
+        ctx.strokeStyle = "#ffe600";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-18, 6);
+        ctx.lineTo(-10, -10);
+        ctx.lineTo(10, -10);
+        ctx.lineTo(18, 6);
+        ctx.lineTo(10, 10);
+        ctx.lineTo(-10, 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Sharp Cat Ears
+        ctx.fillStyle = "#ff8800";
+        ctx.beginPath();
+        ctx.moveTo(-11, -8);
+        ctx.lineTo(-12, -18);
+        ctx.lineTo(-4, -10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(11, -8);
+        ctx.lineTo(12, -18);
+        ctx.lineTo(4, -10);
+        ctx.closePath();
+        ctx.fill();
+
+        // Tabby Stripes
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#ff8800";
+        ctx.fillRect(-2, -9, 4, 4);
+        ctx.fillRect(-9, -4, 3, 2);
+        ctx.fillRect(6, -4, 3, 2);
+
+        // Fierce Neon Cat Visor Eyes
+        ctx.fillStyle = "#39ff14";
+        ctx.fillRect(-8, -3, 5, 3);
+        ctx.fillRect(3, -3, 5, 3);
+
+        // Whiskers & Fang Mouth
+        ctx.fillStyle = "#ff2a85";
+        ctx.fillRect(-2, 2, 4, 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(-4, 5, 2, 3);
+        ctx.fillRect(2, 5, 2, 3);
+
+        // Wagging Neon Tail below
+        const wag = Math.sin(t * 14) * 5;
+        ctx.strokeStyle = "#ff2a85";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(0, 10);
+        ctx.quadraticCurveTo(wag, 15, wag * 1.3, 19);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // Enemy Type 3: THE PLAYER COMMANDER (Voxel-Player Hero Airship — 2 HP Boss!)
+      function drawPlayerCommander(cx, cy, hp, t, angle = 0) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(angle);
+
+        const damaged = hp === 1;
+        const primary = damaged ? "#ff2a85" : "#00f3ff";
+        const secondary = damaged ? "#ffe600" : "#b829ff";
+
+        ctx.shadowColor = primary;
+        ctx.shadowBlur = 16;
+
+        // Heavy Armored Cruiser Wings
+        ctx.fillStyle = damaged ? "#36081d" : "#0d1f3a";
+        ctx.strokeStyle = primary;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-24, 2);
+        ctx.lineTo(-16, -12);
+        ctx.lineTo(16, -12);
+        ctx.lineTo(24, 2);
+        ctx.lineTo(18, 12);
+        ctx.lineTo(-18, 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Wingtip twin cannons
+        ctx.fillStyle = secondary;
+        ctx.fillRect(-23, 5, 4, 10);
+        ctx.fillRect(19, 5, 4, 10);
+
+        // Crown / Commander Crest
+        ctx.fillStyle = "#ffe600";
+        ctx.fillRect(-8, -17, 16, 4);
+        ctx.fillRect(-5, -20, 3, 3);
+        ctx.fillRect(2, -20, 3, 3);
+
+        // Iconic Blocky "Player" Face inside the Cockpit!
+        ctx.shadowBlur = 0;
+        // Skin tone
+        ctx.fillStyle = damaged ? "#ff9e7d" : "#f5c29b";
+        ctx.fillRect(-10, -10, 20, 18);
+        // Blocky Player Hair
+        ctx.fillStyle = "#4a2c18";
+        ctx.fillRect(-10, -12, 20, 5);
+        ctx.fillRect(-10, -7, 3, 3);
+        ctx.fillRect(7, -7, 3, 3);
+        // Player Eyes (classic pixel sclera + bright blue/indigo iris)
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(-7, -3, 5, 3);
+        ctx.fillRect(2, -3, 5, 3);
+        ctx.fillStyle = damaged ? "#ff0044" : "#3b6cff";
+        ctx.fillRect(-5, -3, 3, 3);
+        ctx.fillRect(2, -3, 3, 3);
+        // Nose & Determined Smirk / Beard
+        ctx.fillStyle = "#c98b63";
+        ctx.fillRect(-2, 0, 4, 2);
+        ctx.fillStyle = "#4a2c18";
+        ctx.fillRect(-5, 3, 10, 4);
+        ctx.fillStyle = "#f5c29b";
+        ctx.fillRect(-3, 4, 6, 2);
+
+        // Neon visor outline
+        ctx.strokeStyle = primary;
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(-11, -11, 22, 20);
+
+        // Pulse indicator if full HP
+        if (!damaged) {
+          ctx.fillStyle = "rgba(0, 243, 255, " + (0.35 + 0.25 * Math.sin(t * 8)) + ")";
+          ctx.fillRect(-11, 9, 22, 2);
+        }
+
+        ctx.restore();
+      }
+
+      // =========================================================
+      // GAME STATE & LEVEL FORMATION ENGINE
+      // =========================================================
+      const state = {
+        mode: "TITLE", // TITLE, STAGE_BANNER, PLAYING, RESPAWN, STAGE_CLEAR, GAME_OVER
+        paused: false,
+        time: 0,
+        score: 0,
+        lives: 3,
+        nextExtraLife: 20000,
+        stage: 1,
+        shotsFired: 0,
+        shotsHit: 0,
+        stageHits: 0,
+        stageTotal: 0,
+        bannerTimer: 0,
+        respawnTimer: 0,
+        shake: 0,
+        captureActive: false,
+        capturedShip: null, // enemy id holding captured creeper
+        hasDualShip: false,
+        challengingStage: false,
+        diveTimer: 1.5,
+      };
+
+      const player = {
+        x: W / 2,
+        y: H - 62,
+        vx: 0,
+        speed: 320,
+        invuln: 0,
+        fireCooldown: 0,
+        alive: true,
+        capturedAnim: null, // {x, y, bossId, progress}
+      };
+
+      let stars = [];
+      let bullets = [];
+      let enemyBullets = [];
+      let enemies = [];
+      let particles = [];
+      let popups = [];
+      let tractorBeams = [];
+
+      function initStars() {
+        stars = [];
+        for (let i = 0; i < 110; i++) {
+          const layer = (i % 3) + 1;
+          stars.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            speed: layer * 28 + Math.random() * 16,
+            size: layer === 3 ? 2.4 : layer === 2 ? 1.7 : 1.1,
+            color: i % 9 === 0 ? "#00f3ff" : i % 11 === 0 ? "#ff2a85" : i % 13 === 0 ? "#39ff14" : "#d8e9ff",
+            twinkle: Math.random() * Math.PI * 2,
+          });
+        }
+      }
+      initStars();
+
+      function addScore(pts, x, y, label = null, color = "#ffe600") {
+        state.score += pts;
+        if (state.score > highScore) {
+          highScore = state.score;
+          localStorage.setItem(STORAGE_KEY, String(highScore));
+        }
+        if (state.score >= state.nextExtraLife) {
+          state.lives++;
+          state.nextExtraLife += 40000;
+          sfx.rescue();
+          popups.push({ x: W / 2, y: H / 2 - 40, text: "1UP! EXTRA CREEPER!", color: "#39ff14", life: 1.8 });
+        }
+        if (x !== undefined && y !== undefined) {
+          popups.push({
+            x,
+            y,
+            text: label || `+${pts}`,
+            color,
+            life: 0.95,
+          });
+        }
+      }
+
+      function spawnBurst(x, y, colors, count = 18) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 50 + Math.random() * 210;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            size: 2 + Math.random() * 4,
+            color: colors[i % colors.length],
+            life: 0.35 + Math.random() * 0.4,
+            maxLife: 0.75,
+          });
+        }
+      }
+
+      // Build Galaga-style formation + curved entry flight paths!
+      let nextEnemyId = 1;
+      function buildStage(stageNum) {
+        enemies = [];
+        bullets = [];
+        enemyBullets = [];
+        tractorBeams = [];
+        state.challengingStage = stageNum % 3 === 0;
+        state.stageHits = 0;
+        state.diveTimer = 1.6;
+
+        const cols = 8;
+        const colSpacing = 54;
+        const startX = W / 2 - ((cols - 1) * colSpacing) / 2;
+
+        if (state.challengingStage) {
+          // Challenging Stage: 32 enemies in 4 fast choreographed ribbons!
+          state.stageTotal = 32;
+          for (let wave = 0; wave < 4; wave++) {
+            const type = wave === 3 ? "player_boss" : wave % 2 === 0 ? "cat_scout" : "cat_striker";
+            const side = wave % 2 === 0 ? -1 : 1;
+            for (let i = 0; i < 8; i++) {
+              enemies.push({
+                id: nextEnemyId++,
+                type,
+                hp: 1,
+                x: side < 0 ? -40 : W + 40,
+                y: -40,
+                homeX: W / 2,
+                homeY: -100,
+                gridCol: i,
+                gridRow: wave,
+                state: "CHALLENGE",
+                delay: wave * 3.1 + i * 0.19,
+                pathT: 0,
+                side,
+                wave,
+                angle: 0,
+                hasCapturedCreeper: false,
+                escorts: [],
+              });
+            }
+          }
+          return;
+        }
+
+        // Standard Galaga Stage:
+        // Row 0: 4 Player Commanders (cols 2..5)
+        // Row 1-2: 16 Cyber-Tabby Cat Strikers (cols 0..7)
+        // Row 3-4: 16 Neon Cat Scouts (cols 0..7)
+        const rowsSpec = [
+          { row: 0, type: "player_boss", cols: [2, 3, 4, 5], y: 108 },
+          { row: 1, type: "cat_striker", cols: [0, 1, 2, 3, 4, 5, 6, 7], y: 158 },
+          { row: 2, type: "cat_striker", cols: [0, 1, 2, 3, 4, 5, 6, 7], y: 204 },
+          { row: 3, type: "cat_scout", cols: [0, 1, 2, 3, 4, 5, 6, 7], y: 250 },
+          { row: 4, type: "cat_scout", cols: [0, 1, 2, 3, 4, 5, 6, 7], y: 296 },
+        ];
+
+        let order = 0;
+        for (const spec of rowsSpec) {
+          for (const c of spec.cols) {
+            const squad = Math.floor(order / 6);
+            const idxInSquad = order % 6;
+            const entrySide = squad % 2 === 0 ? -1 : 1;
+            enemies.push({
+              id: nextEnemyId++,
+              type: spec.type,
+              hp: spec.type === "player_boss" ? 2 : 1,
+              x: W / 2 + entrySide * 260,
+              y: -50 - idxInSquad * 28,
+              homeX: startX + c * colSpacing,
+              homeY: spec.y,
+              gridCol: c,
+              gridRow: spec.row,
+              state: "ENTERING",
+              delay: squad * 0.95 + idxInSquad * 0.13,
+              pathT: 0,
+              entrySide,
+              angle: 0,
+              divePhase: 0,
+              diveStartX: 0,
+              diveStartY: 0,
+              diveDir: 1,
+              firedInDive: false,
+              hasCapturedCreeper: false,
+              tractorTimer: 0,
+            });
+            order++;
+          }
+        }
+        state.stageTotal = enemies.length;
+      }
+
+      function startNewGame() {
+        sfx.ensure();
+        state.score = 0;
+        state.lives = 3;
+        state.nextExtraLife = 20000;
+        state.stage = 1;
+        state.shotsFired = 0;
+        state.shotsHit = 0;
+        state.hasDualShip = false;
+        state.paused = false;
+        btnPause.textContent = "PAUSE";
+        btnPause.classList.remove("active");
+        player.x = W / 2;
+        player.alive = true;
+        player.invuln = 2.0;
+        player.capturedAnim = null;
+        particles = [];
+        popups = [];
+        beginStage(1);
+      }
+
+      function beginStage(num) {
+        state.stage = num;
+        state.mode = "STAGE_BANNER";
+        state.bannerTimer = 1.9;
+        buildStage(num);
+        sfx.stageStart();
+      }
+
+      // =========================================================
+      // GAMEPLAY MECHANICS (Firing, Diving, Tractor Beam, Collisions)
+      // =========================================================
+      function tryFire() {
+        if (!player.alive || state.mode !== "PLAYING") return;
+        const maxBullets = state.hasDualShip ? 4 : 2;
+        if (bullets.length >= maxBullets) return;
+
+        if (state.hasDualShip) {
+          bullets.push({ x: player.x - 17, y: player.y - 22, vy: -640 });
+          bullets.push({ x: player.x + 17, y: player.y - 22, vy: -640 });
+          state.shotsFired += 2;
+          sfx.shoot(true);
+        } else {
+          bullets.push({ x: player.x, y: player.y - 22, vy: -640 });
+          state.shotsFired += 1;
+          sfx.shoot(false);
+        }
+      }
+
+      function launchDiveSquad() {
+        const ready = enemies.filter((e) => e.state === "FORMATION");
+        if (ready.length === 0) return;
+
+        // Pick a Player Commander with tractor beam chance or dive with Cat escorts!
+        const bosses = ready.filter((e) => e.type === "player_boss");
+        const cats = ready.filter((e) => e.type !== "player_boss");
+
+        if (bosses.length > 0 && Math.random() < 0.36) {
+          const boss = bosses[Math.floor(Math.random() * bosses.length)];
+          const canTractor =
+            !state.hasDualShip &&
+            !boss.hasCapturedCreeper &&
+            !enemies.some((e) => e.hasCapturedCreeper) &&
+            tractorBeams.length === 0 &&
+            Math.random() < 0.55;
+
+          if (canTractor) {
+            boss.state = "TRACTOR_DIVE";
+            boss.divePhase = 0;
+            boss.diveStartX = boss.x;
+            boss.diveStartY = boss.y;
+            boss.targetX = Math.max(90, Math.min(W - 90, player.x + (Math.random() - 0.5) * 90));
+            sfx.diveAlert();
+            return;
+          }
+
+          // Boss + up to 2 cat escorts!
+          startDive(boss, boss.x < W / 2 ? 1 : -1);
+          const nearbyCats = cats
+            .sort((a, b) => Math.hypot(a.x - boss.x, a.y - boss.y) - Math.hypot(b.x - boss.x, b.y - boss.y))
+            .slice(0, 2);
+          nearbyCats.forEach((cat, idx) => startDive(cat, boss.diveDir, 0.14 * (idx + 1)));
+          sfx.diveAlert();
+          return;
+        }
+
+        // Otherwise 1 or 2 Cats dive
+        const count = ready.length <= 4 ? ready.length : Math.random() < 0.55 ? 2 : 1;
+        for (let i = 0; i < count; i++) {
+          const pool = ready.filter((e) => e.state === "FORMATION");
+          if (!pool.length) break;
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          startDive(pick, pick.x < W / 2 ? 1 : -1, i * 0.22);
+        }
+        sfx.diveAlert();
+      }
+
+      function startDive(e, dir, delay = 0) {
+        e.state = "DIVING";
+        e.divePhase = -delay;
+        e.diveStartX = e.x;
+        e.diveStartY = e.y;
+        e.diveDir = dir;
+        e.firedInDive = 0;
+      }
+
+      function fireEnemyBullet(ex, ey, speedMult = 1) {
+        const dx = player.x - ex;
+        const dy = player.y - ey;
+        const len = Math.hypot(dx, dy) || 1;
+        const spd = (240 + Math.min(130, state.stage * 18)) * speedMult;
+        enemyBullets.push({
+          x: ex,
+          y: ey + 12,
+          vx: (dx / len) * spd * 0.72,
+          vy: Math.max(170, (dy / len) * spd),
+        });
+      }
+
+      function killPlayerOrLoseWing(capturingBoss = null) {
+        if (player.invuln > 0 || !player.alive) return;
+
+        if (capturingBoss) {
+          // Tractor beam captured a Creeper ship!
+          sfx.creeperHissBoom();
+          if (state.hasDualShip) {
+            state.hasDualShip = false;
+            player.invuln = 2.0;
+            popups.push({ x: player.x, y: player.y - 30, text: "WINGMAN CAPTURED!", color: "#ff2a85", life: 1.5 });
+            capturingBoss.hasCapturedCreeper = true;
+            return;
+          } else {
+            state.lives--;
+            player.alive = false;
+            enemyBullets = [];
+            tractorBeams = [];
+            if (state.lives <= 0) {
+              state.mode = "GAME_OVER";
+            } else {
+              capturingBoss.hasCapturedCreeper = true;
+              player.capturedAnim = {
+                x: player.x,
+                y: player.y,
+                bossId: capturingBoss.id,
+                progress: 0,
+              };
+              state.mode = "RESPAWN";
+              state.respawnTimer = 2.1;
+              popups.push({ x: player.x, y: player.y - 40, text: "CREEPER CAPTURED!", color: "#00f3ff", life: 1.7 });
+            }
+            return;
+          }
+        }
+
+        // Standard hit!
+        sfx.creeperHissBoom();
+        state.shake = 0.45;
+        spawnBurst(player.x, player.y, ["#39ff14", "#00f3ff", "#ffe600", "#ffffff"], 32);
+
+        if (state.hasDualShip) {
+          // Dual Creeper absorbs hit by losing one ship!
+          state.hasDualShip = false;
+          player.invuln = 2.4;
+          popups.push({ x: player.x, y: player.y - 30, text: "WINGMAN DOWN!", color: "#ffe600", life: 1.3 });
+          return;
+        }
+
+        state.lives--;
+        player.alive = false;
+        enemyBullets = [];
+        tractorBeams = [];
+
+        if (state.lives <= 0) {
+          state.mode = "GAME_OVER";
+        } else {
+          state.mode = "RESPAWN";
+          state.respawnTimer = 1.9;
+        }
+      }
+
+      // =========================================================
+      // MAIN UPDATE LOOP
+      // =========================================================
+      function update(dt) {
+        state.time += dt;
+
+        // Parallax starfield always scrolls
+        for (const s of stars) {
+          s.y += s.speed * dt;
+          if (s.y > H + 4) {
+            s.y = -4;
+            s.x = Math.random() * W;
+          }
+        }
+
+        // Particles & Popups always update
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.96;
+          p.vy *= 0.96;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = popups.length - 1; i >= 0; i--) {
+          const pop = popups[i];
+          pop.y -= 28 * dt;
+          pop.life -= dt;
+          if (pop.life <= 0) popups.splice(i, 1);
+        }
+        if (state.shake > 0) state.shake = Math.max(0, state.shake - dt);
+
+        if (state.paused) return;
+        if (state.mode === "TITLE" || state.mode === "GAME_OVER") return;
+
+        if (state.mode === "STAGE_BANNER") {
+          state.bannerTimer -= dt;
+          if (state.bannerTimer <= 0) {
+            state.mode = "PLAYING";
+          }
+          return;
+        }
+
+        if (state.mode === "STAGE_CLEAR") {
+          state.bannerTimer -= dt;
+          if (state.bannerTimer <= 0) {
+            beginStage(state.stage + 1);
+          }
+          return;
+        }
+
+        if (state.mode === "RESPAWN") {
+          if (player.capturedAnim) {
+            const boss = enemies.find((e) => e.id === player.capturedAnim.bossId);
+            if (boss) {
+              player.capturedAnim.x += (boss.x - player.capturedAnim.x) * Math.min(1, dt * 6);
+              player.capturedAnim.y += (boss.y - 26 - player.capturedAnim.y) * Math.min(1, dt * 6);
+            }
+          }
+          state.respawnTimer -= dt;
+          // Let diving enemies settle back while respawning
+          updateEnemies(dt, false);
+          if (state.respawnTimer <= 0) {
+            player.capturedAnim = null;
+            player.x = W / 2;
+            player.alive = true;
+            player.invuln = 2.4;
+            state.mode = "PLAYING";
+          }
+          return;
+        }
+
+        // PLAYING MODE
+        // Player movement
+        let moveDir = 0;
+        if (keys.left) moveDir -= 1;
+        if (keys.right) moveDir += 1;
+        player.vx = moveDir * player.speed;
+        const margin = state.hasDualShip ? 42 : 26;
+        player.x = Math.max(margin, Math.min(W - margin, player.x + player.vx * dt));
+        if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+
+        // Player firing
+        if (player.fireCooldown > 0) player.fireCooldown = Math.max(0, player.fireCooldown - dt);
+        if (fireQueued) {
+          tryFire();
+          player.fireCooldown = 0.14;
+          fireQueued = false;
+        } else if (keys.fire && player.fireCooldown <= 0) {
+          tryFire();
+          player.fireCooldown = 0.15;
+        }
+
+        // Player bullets
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          bullets[i].y += bullets[i].vy * dt;
+          if (bullets[i].y < -20) bullets.splice(i, 1);
+        }
+
+        // Enemy bullets
+        for (let i = enemyBullets.length - 1; i >= 0; i--) {
+          const b = enemyBullets[i];
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          if (b.y > H + 20 || b.x < -20 || b.x > W + 20) {
+            enemyBullets.splice(i, 1);
+            continue;
+          }
+          if (player.alive && player.invuln <= 0) {
+            const hit = state.hasDualShip
+              ? Math.hypot(b.x - (player.x - 16), b.y - player.y) < 14 ||
+                Math.hypot(b.x - (player.x + 16), b.y - player.y) < 14
+              : Math.hypot(b.x - player.x, b.y - player.y) < 15;
+            if (hit) {
+              enemyBullets.splice(i, 1);
+              killPlayerOrLoseWing(null);
+            }
+          }
+        }
+
+        // Tractor beams
+        for (let i = tractorBeams.length - 1; i >= 0; i--) {
+          const tb = tractorBeams[i];
+          tb.life -= dt;
+          const boss = enemies.find((e) => e.id === tb.bossId);
+          if (!boss || tb.life <= 0) {
+            tractorBeams.splice(i, 1);
+            continue;
+          }
+          tb.x = boss.x;
+          tb.y = boss.y + 18;
+          // Check capture
+          if (player.alive && player.invuln <= 0 && tb.life < tb.maxLife - 0.35) {
+            if (Math.abs(player.x - tb.x) < 34 && player.y > tb.y && player.y < tb.y + 240) {
+              tractorBeams.splice(i, 1);
+              killPlayerOrLoseWing(boss);
+            }
+          }
+        }
+
+        updateEnemies(dt, true);
+
+        // Bullet vs Enemy collision
+        for (let bi = bullets.length - 1; bi >= 0; bi--) {
+          const b = bullets[bi];
+          let hitSomething = false;
+          for (let ei = enemies.length - 1; ei >= 0; ei--) {
+            const e = enemies[ei];
+            if (e.delay > 0 && e.state === "CHALLENGE") continue;
+            const hitRadius = e.type === "player_boss" ? 22 : 17;
+
+            // Check if player hit a captured Creeper sitting above a Boss!
+            if (e.hasCapturedCreeper && Math.hypot(b.x - e.x, b.y - (e.y - 28)) < 14) {
+              e.hasCapturedCreeper = false;
+              spawnBurst(e.x, e.y - 28, ["#39ff14", "#ff2a85"], 14);
+              popups.push({ x: e.x, y: e.y - 38, text: "CAPTURED SHIP LOST!", color: "#ff2a85", life: 1.2 });
+              bullets.splice(bi, 1);
+              hitSomething = true;
+              break;
+            }
+
+            if (Math.hypot(b.x - e.x, b.y - e.y) < hitRadius) {
+              bullets.splice(bi, 1);
+              state.shotsHit++;
+              hitSomething = true;
+              e.hp -= 1;
+
+              if (e.hp > 0) {
+                sfx.hitArmor();
+                spawnBurst(e.x, e.y, ["#00f3ff", "#ffffff"], 8);
+              } else {
+                // Enemy destroyed!
+                state.stageHits++;
+                const diving = e.state === "DIVING" || e.state === "TRACTOR_DIVE";
+                let pts = 50;
+                if (e.type === "cat_scout") pts = diving ? 100 : 50;
+                if (e.type === "cat_striker") pts = diving ? 160 : 80;
+                if (e.type === "player_boss") pts = diving ? 400 : 150;
+
+                if (e.type === "player_boss") {
+                  sfx.playerBossBoom();
+                  state.shake = Math.max(state.shake, 0.2);
+                  spawnBurst(e.x, e.y, ["#00f3ff", "#ffe600", "#ff2a85", "#ffffff"], 26);
+
+                  // Free captured Creeper -> DUAL CREEPER MODE!
+                  if (e.hasCapturedCreeper) {
+                    state.hasDualShip = true;
+                    sfx.rescue();
+                    addScore(1000, e.x, e.y - 22, "DUAL CREEPER! +1000", "#39ff14");
+                  }
+                } else {
+                  sfx.catPop();
+                  spawnBurst(
+                    e.x,
+                    e.y,
+                    e.type === "cat_scout" ? ["#00f3ff", "#ff2a85", "#ffe600"] : ["#ffe600", "#b829ff", "#ff8800"],
+                    16
+                  );
+                }
+
+                addScore(pts, e.x, e.y);
+                enemies.splice(ei, 1);
+              }
+              break;
+            }
+          }
+          if (hitSomething) continue;
+        }
+
+        // Check stage clear
+        if (enemies.length === 0) {
+          sfx.stageClear();
+          if (state.challengingStage && state.stageHits === state.stageTotal) {
+            addScore(10000, W / 2, H / 2, "PERFECT! +10000", "#39ff14");
+          } else if (state.challengingStage) {
+            addScore(state.stageHits * 100, W / 2, H / 2, `CHALLENGE BONUS +${state.stageHits * 100}`, "#00f3ff");
+          }
+          state.mode = "STAGE_CLEAR";
+          state.bannerTimer = 2.3;
+        }
+      }
+
+      function updateEnemies(dt, allowAttacks) {
+        const breathing = Math.sin(state.time * 1.9) * 18;
+        const speedBoost = enemies.length <= 5 ? 1.38 : enemies.length <= 12 ? 1.15 : 1.0;
+
+        // Trigger dive squads periodically once most ships are in formation
+        const enteringCount = enemies.filter((e) => e.state === "ENTERING").length;
+        if (allowAttacks && !state.challengingStage && enteringCount < 8) {
+          state.diveTimer -= dt * speedBoost;
+          if (state.diveTimer <= 0) {
+            launchDiveSquad();
+            state.diveTimer = Math.max(0.85, 2.35 - state.stage * 0.14);
+          }
+        }
+
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const e = enemies[i];
+
+          if (e.delay > 0) {
+            e.delay -= dt;
+            continue;
+          }
+
+          if (e.state === "CHALLENGE") {
+            e.pathT += dt * 0.44;
+            const t = e.pathT;
+            if (t >= 1.15) {
+              enemies.splice(i, 1);
+              continue;
+            }
+            const dir = e.side;
+            const prevX = e.x;
+            const prevY = e.y;
+            if (e.wave % 2 === 0) {
+              e.x = W / 2 + dir * (-320 + t * 660) + Math.sin(t * Math.PI * 3) * 90;
+              e.y = 120 + Math.sin(t * Math.PI * 2) * 140 + t * 260;
+            } else {
+              e.x = W / 2 + Math.sin(t * Math.PI * 3.5) * 210 * dir;
+              e.y = -30 + t * (H + 90);
+            }
+            e.angle = Math.atan2(e.y - prevY, e.x - prevX) - Math.PI / 2;
+            continue;
+          }
+
+          if (e.state === "ENTERING") {
+            e.pathT = Math.min(1, e.pathT + dt * 0.95);
+            const t = e.pathT;
+            const targetX = e.homeX + breathing;
+            const targetY = e.homeY;
+            const arcX = W / 2 + e.entrySide * 190 * Math.sin(t * Math.PI);
+            const arcY = 180 + Math.sin(t * Math.PI * 1.5) * 160;
+            // Smooth cubic blend from entry arc to home slot
+            const u = 1 - t;
+            const prevX = e.x;
+            const prevY = e.y;
+            e.x = u * u * (W / 2 + e.entrySide * 260) + 2 * u * t * arcX + t * t * targetX;
+            e.y = u * u * -40 + 2 * u * t * arcY + t * t * targetY;
+            e.angle = t < 0.92 ? Math.atan2(e.y - prevY, e.x - prevX) - Math.PI / 2 : 0;
+
+            if (t >= 1) {
+              e.state = "FORMATION";
+              e.angle = 0;
+            }
+          } else if (e.state === "FORMATION") {
+            const spread = 1 + Math.sin(state.time * 1.9) * 0.045;
+            const targetX = W / 2 + (e.homeX - W / 2) * spread + breathing * 0.65;
+            const targetY = e.homeY + Math.cos(state.time * 2.4 + e.gridCol * 0.4) * 3;
+            e.x += (targetX - e.x) * Math.min(1, dt * 10);
+            e.y += (targetY - e.y) * Math.min(1, dt * 10);
+            e.angle = 0;
+          } else if (e.state === "DIVING") {
+            e.divePhase += dt * 0.65 * speedBoost;
+            if (e.divePhase < 0) continue;
+
+            const p = e.divePhase;
+            const prevX = e.x;
+            const prevY = e.y;
+            const amp = e.type === "player_boss" ? 130 : 170;
+            e.x = e.diveStartX + Math.sin(p * Math.PI * 2.2) * amp * e.diveDir;
+            e.x = Math.max(28, Math.min(W - 28, e.x));
+            e.y = e.diveStartY + p * (H + 90 - e.diveStartY);
+            e.angle = Math.atan2(e.y - prevY, e.x - prevX) - Math.PI / 2;
+
+            // Fire mid-dive
+            if (allowAttacks && e.firedInDive < 2 && p > 0.25 + e.firedInDive * 0.22 && e.y < H - 220) {
+              e.firedInDive++;
+              if (Math.random() < 0.72 + state.stage * 0.05) {
+                fireEnemyBullet(e.x, e.y, 1);
+              }
+            }
+
+            // Player collision check
+            if (player.alive && player.invuln <= 0) {
+              const hit = state.hasDualShip
+                ? Math.hypot(e.x - (player.x - 16), e.y - player.y) < 22 ||
+                  Math.hypot(e.x - (player.x + 16), e.y - player.y) < 22
+                : Math.hypot(e.x - player.x, e.y - player.y) < 22;
+              if (hit) {
+                killPlayerOrLoseWing(null);
+              }
+            }
+
+            // Wrap around top back into formation
+            if (e.y > H + 36) {
+              e.y = -36;
+              e.x = e.homeX;
+              e.state = "RETURNING";
+              e.angle = 0;
+            }
+          } else if (e.state === "TRACTOR_DIVE") {
+            e.divePhase += dt * 0.75;
+            if (e.divePhase <= 1) {
+              const t = e.divePhase;
+              const prevX = e.x;
+              const prevY = e.y;
+              e.x = e.diveStartX + (e.targetX - e.diveStartX) * t + Math.sin(t * Math.PI) * 50;
+              e.y = e.diveStartY + (465 - e.diveStartY) * (1 - Math.pow(1 - t, 2));
+              e.angle = Math.atan2(e.y - prevY, e.x - prevX) - Math.PI / 2;
+            } else if (e.tractorTimer === 0) {
+              e.angle = 0;
+              e.tractorTimer = 2.1;
+              sfx.tractorBeam();
+              tractorBeams.push({
+                bossId: e.id,
+                x: e.x,
+                y: e.y + 18,
+                life: 2.1,
+                maxLife: 2.1,
+              });
+            } else {
+              e.angle = 0;
+              e.tractorTimer -= dt;
+              if (e.tractorTimer <= 0) {
+                e.tractorTimer = 0;
+                e.state = "RETURNING";
+              }
+            }
+          } else if (e.state === "RETURNING") {
+            const targetX = e.homeX + breathing * 0.65;
+            const targetY = e.homeY;
+            const dx = targetX - e.x;
+            const dy = targetY - e.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 6) {
+              e.state = "FORMATION";
+              e.angle = 0;
+            } else {
+              const spd = 230;
+              e.x += (dx / dist) * spd * dt;
+              e.y += (dy / dist) * spd * dt;
+              e.angle = 0;
+            }
+          }
+        }
+      }
+
+      // =========================================================
+      // RENDER PIPELINE
+      // =========================================================
+      function render() {
+        ctx.save();
+        if (state.shake > 0) {
+          const mag = state.shake * 14;
+          ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+        }
+
+        // Deep Space Gradient
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, "#03020b");
+        bg.addColorStop(0.55, "#070418");
+        bg.addColorStop(1, "#0d0622");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle Neon Perspective Grid Horizon at bottom
+        ctx.strokeStyle = "rgba(184, 41, 255, 0.12)";
+        ctx.lineWidth = 1;
+        for (let gx = -200; gx <= W + 200; gx += 60) {
+          ctx.beginPath();
+          ctx.moveTo(W / 2 + (gx - W / 2) * 0.35, H - 140);
+          ctx.lineTo(gx, H);
+          ctx.stroke();
+        }
+        for (let gy = H - 120; gy < H; gy += 24) {
+          ctx.beginPath();
+          ctx.moveTo(0, gy);
+          ctx.lineTo(W, gy);
+          ctx.stroke();
+        }
+
+        // Twinkling Parallax Starfield
+        for (const s of stars) {
+          const alpha = 0.45 + 0.55 * Math.sin(state.time * 3.5 + s.twinkle);
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = s.color;
+          ctx.fillRect(s.x, s.y, s.size, s.size);
+        }
+        ctx.globalAlpha = 1;
+
+        if (state.mode === "TITLE") {
+          renderTitleScreen();
+          ctx.restore();
+          return;
+        }
+
+        // Tractor Beams
+        for (const tb of tractorBeams) {
+          const pulse = Math.sin(state.time * 24) * 0.2 + 0.8;
+          const grad = ctx.createLinearGradient(tb.x, tb.y, tb.x, tb.y + 240);
+          grad.addColorStop(0, `rgba(0, 243, 255, ${0.65 * pulse})`);
+          grad.addColorStop(0.5, `rgba(184, 41, 255, ${0.42 * pulse})`);
+          grad.addColorStop(1, "rgba(0, 243, 255, 0.02)");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(tb.x - 8, tb.y);
+          ctx.lineTo(tb.x + 8, tb.y);
+          ctx.lineTo(tb.x + 44, tb.y + 240);
+          ctx.lineTo(tb.x - 44, tb.y + 240);
+          ctx.closePath();
+          ctx.fill();
+
+          // Animated tractor rings
+          ctx.strokeStyle = "#00f3ff";
+          ctx.lineWidth = 2;
+          for (let r = 0; r < 6; r++) {
+            const ry = ((state.time * 180 + r * 40) % 230) + tb.y;
+            const rw = 8 + ((ry - tb.y) / 240) * 34;
+            ctx.beginPath();
+            ctx.ellipse(tb.x, ry, rw, 5, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        // Enemies (Player Commanders & Cats)
+        for (const e of enemies) {
+          if (e.delay > 0 && e.state === "CHALLENGE") continue;
+          if (e.type === "cat_scout") drawCatScout(e.x, e.y, state.time, e.angle);
+          else if (e.type === "cat_striker") drawCatStriker(e.x, e.y, state.time, e.angle);
+          else if (e.type === "player_boss") {
+            drawPlayerCommander(e.x, e.y, e.hp, state.time, e.angle);
+            if (e.hasCapturedCreeper) {
+              drawCreeperShip(e.x, e.y - 28, 0.68, 0, false, false, state.time);
+            }
+          }
+        }
+
+        // Capture animation
+        if (player.capturedAnim) {
+          drawCreeperShip(player.capturedAnim.x, player.capturedAnim.y, 0.72, 0, true, false, state.time);
+        }
+
+        // Player Creeper Ship(s)
+        if (player.alive) {
+          const bank = Math.sign(player.vx);
+          if (state.hasDualShip) {
+            drawCreeperShip(player.x - 17, player.y, 0.92, bank, player.invuln > 0, true, state.time);
+            drawCreeperShip(player.x + 17, player.y, 0.92, bank, player.invuln > 0, true, state.time);
+          } else {
+            drawCreeperShip(player.x, player.y, 1.0, bank, player.invuln > 0, false, state.time);
+          }
+        }
+
+        // Player Neon Laser Bolts
+        ctx.shadowColor = "#39ff14";
+        ctx.shadowBlur = 12;
+        for (const b of bullets) {
+          ctx.fillStyle = state.hasDualShip ? "#00f3ff" : "#39ff14";
+          ctx.fillRect(b.x - 2.5, b.y - 10, 5, 16);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(b.x - 1, b.y - 8, 2, 12);
+        }
+
+        // Enemy Plasma Bolts
+        ctx.shadowColor = "#ff2a85";
+        ctx.shadowBlur = 10;
+        for (const b of enemyBullets) {
+          ctx.fillStyle = "#ff2a85";
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffe600";
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+
+        // Particles
+        for (const p of particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+        }
+        ctx.globalAlpha = 1;
+
+        // Floating Score Popups
+        ctx.font = "bold 14px Courier New, monospace";
+        ctx.textAlign = "center";
+        for (const pop of popups) {
+          ctx.globalAlpha = Math.min(1, pop.life * 1.4);
+          ctx.fillStyle = pop.color;
+          ctx.shadowColor = pop.color;
+          ctx.shadowBlur = 8;
+          ctx.fillText(pop.text, pop.x, pop.y);
+        }
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+
+        renderHUD();
+
+        // Overlays
+        if (state.mode === "STAGE_BANNER") {
+          renderCenterBanner(
+            state.challengingStage ? "CHALLENGING STAGE" : `STAGE ${state.stage}`,
+            state.challengingStage
+              ? "NO ENEMY FIRE — BLAST ALL 32 FOR +10,000!"
+              : "INCOMING: THE PLAYER & NEON CAT SQUADRON!",
+            state.challengingStage ? "#ffe600" : "#00f3ff"
+          );
+        } else if (state.mode === "STAGE_CLEAR") {
+          const acc = state.shotsFired > 0 ? Math.round((state.shotsHit / state.shotsFired) * 100) : 100;
+          renderCenterBanner(
+            `STAGE ${state.stage} CLEARED!`,
+            `HITS: ${state.stageHits}/${state.stageTotal}  •  ACCURACY: ${acc}%`,
+            "#39ff14"
+          );
+        } else if (state.mode === "GAME_OVER") {
+          renderGameOver();
+        }
+
+        if (state.paused) {
+          ctx.fillStyle = "rgba(4, 3, 12, 0.72)";
+          ctx.fillRect(0, 0, W, H);
+          renderCenterBanner("PAUSED", "PRESS P OR RESUME TO CONTINUE", "#00f3ff");
+        }
+
+        ctx.restore();
+      }
+
+      function renderHUD() {
+        ctx.fillStyle = "rgba(4, 3, 14, 0.72)";
+        ctx.fillRect(0, 0, W, 54);
+        ctx.strokeStyle = "rgba(0, 243, 255, 0.25)";
+        ctx.beginPath();
+        ctx.moveTo(0, 54);
+        ctx.lineTo(W, 54);
+        ctx.stroke();
+
+        ctx.textAlign = "left";
+        ctx.font = "bold 12px Courier New, monospace";
+        ctx.fillStyle = "#ff2a85";
+        ctx.fillText("1UP", 18, 18);
+        ctx.font = "bold 20px Courier New, monospace";
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(String(state.score).padStart(6, "0"), 18, 42);
+
+        ctx.textAlign = "center";
+        ctx.font = "bold 12px Courier New, monospace";
+        ctx.fillStyle = "#00f3ff";
+        ctx.fillText("HIGH SCORE", W / 2, 18);
+        ctx.font = "bold 20px Courier New, monospace";
+        ctx.fillStyle = "#ffe600";
+        ctx.fillText(String(highScore).padStart(6, "0"), W / 2, 42);
+
+        ctx.textAlign = "right";
+        ctx.font = "bold 12px Courier New, monospace";
+        ctx.fillStyle = "#39ff14";
+        ctx.fillText(`STAGE ${state.stage}`, W - 18, 18);
+        ctx.font = "bold 14px Courier New, monospace";
+        ctx.fillStyle = state.hasDualShip ? "#00f3ff" : "#39ff14";
+        ctx.fillText(state.hasDualShip ? "DUAL CREEPER" : "CREEPER MK-I", W - 18, 40);
+
+        // Remaining Lives as mini Creeper Ships at bottom-left
+        for (let i = 0; i < Math.min(5, Math.max(0, state.lives - 1)); i++) {
+          drawCreeperShip(26 + i * 32, H - 22, 0.56, 0, false, false, state.time);
+        }
+      }
+
+      function renderCenterBanner(title, subtitle, color) {
+        ctx.save();
+        ctx.fillStyle = "rgba(6, 4, 18, 0.82)";
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.roundRect(65, H / 2 - 58, W - 130, 116, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = color;
+        ctx.font = "900 30px Courier New, monospace";
+        ctx.fillText(title, W / 2, H / 2 - 8);
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#eef6ff";
+        ctx.font = "bold 13px Courier New, monospace";
+        ctx.fillText(subtitle, W / 2, H / 2 + 26);
+        ctx.restore();
+      }
+
+      function renderTitleScreen() {
+        ctx.textAlign = "center";
+
+        // Top High Score
+        ctx.font = "bold 13px Courier New, monospace";
+        ctx.fillStyle = "#00f3ff";
+        ctx.fillText(`HIGH SCORE  ${String(highScore).padStart(6, "0")}`, W / 2, 42);
+
+        // Neon Dash Logo
+        ctx.save();
+        ctx.shadowColor = "#39ff14";
+        ctx.shadowBlur = 24;
+        ctx.font = "900 58px Courier New, monospace";
+        ctx.fillStyle = "#39ff14";
+        ctx.fillText("NEON", W / 2, 118);
+
+        ctx.shadowColor = "#ff2a85";
+        ctx.fillStyle = "#ff2a85";
+        ctx.fillText("DASH", W / 2, 174);
+        ctx.restore();
+
+        ctx.font = "bold 13px Courier New, monospace";
+        ctx.fillStyle = "#00f3ff";
+        ctx.fillText("GALAGA-INSPIRED CREEPER VS. PLAYER & CATS", W / 2, 208);
+
+        // Showcase Box
+        ctx.fillStyle = "rgba(10, 7, 28, 0.78)";
+        ctx.strokeStyle = "rgba(0, 243, 255, 0.4)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(56, 238, W - 112, 340, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = "bold 14px Courier New, monospace";
+        ctx.fillStyle = "#ffe600";
+        ctx.fillText("— YOUR AIRSHIP —", W / 2, 268);
+
+        drawCreeperShip(W / 2, 314, 1.35, Math.sin(state.time * 2) * 0.5, false, false, state.time);
+        ctx.font = "bold 13px Courier New, monospace";
+        ctx.fillStyle = "#39ff14";
+        ctx.fillText("CREEPER FIGHTER  (RESCUE CAPTURED SHIP FOR DUAL FIRE!)", W / 2, 358);
+
+        ctx.fillStyle = "#ff2a85";
+        ctx.font = "bold 14px Courier New, monospace";
+        ctx.fillText("— ATTACKING FLEET —", W / 2, 396);
+
+        // Enemy Legend
+        const rows = [
+          { draw: () => drawPlayerCommander(140, 434, 2, state.time, 0), label: "THE PLAYER COMMANDER", pts: "150 / 400 PTS", color: "#00f3ff" },
+          { draw: () => drawCatStriker(140, 484, state.time, 0), label: "CYBER-TABBY CAT", pts: "80 / 160 PTS", color: "#ffe600" },
+          { draw: () => drawCatScout(140, 534, state.time, 0), label: "NEON CAT SCOUT", pts: "50 / 100 PTS", color: "#ff2a85" },
+        ];
+        rows.forEach((r, idx) => {
+          r.draw();
+          ctx.textAlign = "left";
+          ctx.font = "bold 14px Courier New, monospace";
+          ctx.fillStyle = r.color;
+          ctx.fillText(r.label, 185, 439 + idx * 50);
+          ctx.textAlign = "right";
+          ctx.fillStyle = "#eef6ff";
+          ctx.fillText(r.pts, W - 78, 439 + idx * 50);
+        });
+
+        // Blinking Start Prompt
+        ctx.textAlign = "center";
+        if (Math.floor(state.time * 2.5) % 2 === 0) {
+          ctx.shadowColor = "#39ff14";
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = "#39ff14";
+          ctx.font = "900 20px Courier New, monospace";
+          ctx.fillText("PRESS ENTER OR CLICK TO LAUNCH", W / 2, 650);
+          ctx.shadowBlur = 0;
+        }
+
+        ctx.fillStyle = "rgba(238, 246, 255, 0.7)";
+        ctx.font = "bold 12px Courier New, monospace";
+        ctx.fillText("DODGE THE PLAYER'S TRACTOR BEAM — OR GET RESCUED FOR DUAL MODE!", W / 2, 695);
+        ctx.fillText("← → / A D : STEER   •   SPACE / Z : PLASMA FIRE", W / 2, 720);
+      }
+
+      function renderGameOver() {
+        ctx.fillStyle = "rgba(4, 2, 12, 0.78)";
+        ctx.fillRect(0, 0, W, H);
+
+        const acc = state.shotsFired > 0 ? Math.round((state.shotsHit / state.shotsFired) * 100) : 0;
+        ctx.save();
+        ctx.fillStyle = "rgba(12, 6, 28, 0.92)";
+        ctx.strokeStyle = "#ff2a85";
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = "#ff2a85";
+        ctx.shadowBlur = 22;
+        ctx.beginPath();
+        ctx.roundRect(78, 245, W - 156, 300, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ff2a85";
+        ctx.font = "900 38px Courier New, monospace";
+        ctx.fillText("GAME OVER", W / 2, 305);
+
+        ctx.shadowBlur = 0;
+        ctx.font = "bold 16px Courier New, monospace";
+        ctx.fillStyle = "#ffe600";
+        ctx.fillText(`FINAL SCORE : ${state.score}`, W / 2, 355);
+        ctx.fillStyle = "#00f3ff";
+        ctx.fillText(`STAGE REACHED : ${state.stage}`, W / 2, 388);
+        ctx.fillStyle = "#eef6ff";
+        ctx.fillText(`SHOTS FIRED : ${state.shotsFired}`, W / 2, 421);
+        ctx.fillText(`HIT ACCURACY : ${acc}%`, W / 2, 454);
+
+        if (Math.floor(state.time * 2.5) % 2 === 0) {
+          ctx.fillStyle = "#39ff14";
+          ctx.font = "bold 18px Courier New, monospace";
+          ctx.fillText("PRESS ENTER OR CLICK TO RETRY", W / 2, 512);
+        }
+        ctx.restore();
+      }
+
+      // =========================================================
+      // FIXED-CLAMPED ANIMATION LOOP
+      // =========================================================
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.035, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
